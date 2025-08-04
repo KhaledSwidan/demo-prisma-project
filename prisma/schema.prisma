@@ -1,0 +1,64 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  userId        String   @id @default(uuid())
+  name          String
+  email         String
+  phone         String
+  role          UserRole @default(USER)
+  // hobbies       Json
+  writtenPosts  Post[]   @relation("WrittenPosts")
+  favoritePosts Post[]   @relation("FavoritePosts")
+  profile       Profile? @relation("UserProfile")
+  // @@index([email])
+
+  @@unique([email, phone])
+}
+
+model Profile {
+  profileId     String  @id @default(uuid())
+  bio           String?
+  emailUpdates  Boolean
+  userProfile   User    @relation("UserProfile", fields: [userProfileId], references: [userId], onDelete: Cascade)
+  userProfileId String  @unique
+}
+
+model Post {
+  postId   String   @id @default(uuid())
+  title    String
+  rating   Float
+  createAt DateTime @default(now())
+  updateAt DateTime @updatedAt
+
+  authorId  String
+  favUserId String?
+
+  authorPosts    User       @relation("WrittenPosts", fields: [authorId], references: [userId])
+  favAuthorPosts User?      @relation("FavoritePosts", fields: [favUserId], references: [userId])
+  categories     Category[]
+
+  // @@id([title, authorId])
+}
+
+model Category {
+  categoryId      String @id @default(uuid())
+  categoriesPosts Post[]
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
